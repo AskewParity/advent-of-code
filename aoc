@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Advent of Code helper. The year is optional and defaults to the latest event.
+#   ./aoc new   [year] <day>   create YYYY/dayNN.rs and fetch its input
+#   ./aoc input [year] <day>   fetch inputs/YYYY/NN.txt
+#   ./aoc run   [year] <day>   run both parts (release build)
+#   ./aoc test  [year] <day>   run the example tests
+# Env: AOC_YEAR (overrides the default year), AOC_SESSION (or put the token in .session)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+
+# Latest event: this year in December, otherwise last year. Uses AoC's clock (US Eastern),
+# since puzzles unlock at midnight there.
+if [[ $(TZ=America/New_York date +%m) == 12 ]]; then latest=$(TZ=America/New_York date +%Y)
+else latest=$(( $(TZ=America/New_York date +%Y) - 1 )); fi
+
+cmd=${1:-}
+case $# in
+  2) year=${AOC_YEAR:-$latest}; day=$2 ;;
+  3) year=$2; day=$3 ;;
+  *) usage ;;
+esac
+[[ $year =~ ^20[0-9]{2}$ && $year -ge 2015 ]] || { echo "Bad year: $year"; exit 1; }
+[[ $day =~ ^[0-9]+$ ]] || { echo "Bad day: $day"; exit 1; }
+day=$((10#$day))
+max=$(( year >= 2025 ? 12 : 25 ))  # AoC went to 12 days from 2025
+(( day >= 1 && day <= max )) || { echo "$year has days 1-$max"; exit 1; }
+
+dd=$(printf '%02d' "$day")
+bin="$year-$dd"
+
+fetch_input() {
+  local out="inputs/$year/$dd.txt" token=${AOC_SESSION:-}
+  [[ -f $out ]] && { echo "$out already exists"; return; }
+  mkdir -p "inputs/$year"
+  [[ -z $token && -f .session ]] && token=$(tr -d '[:space:]' < .session)
+  if [[ -z $token ]]; then
+    echo "No session token (set AOC_SESSION or create .session); paste your input into $out manually."
+    return
+  fi
+  curl -fsS "https://adventofcode.com/$year/day/$day/input" \
+    -H "Cookie: session=$token" \
+    -A "advent-of-code rust helper script (curl)" \
+    -o "$out" && echo "Saved $out" || echo "Download failed (puzzle not unlocked yet, or token expired?)"
+}
+
+case $cmd in
+  new)
+    file="$year/day$dd.rs"
+    if [[ -f $file ]]; then echo "$file already exists"
+    else
+      mkdir -p "$year"
+      sed -e "s/__YEAR__/$year/" -e "s/__DAY__/$day/" scripts/template.rs > "$file"
+      echo "Created $file"
+    fi
+    grep -q "^name = \"$bin\"" Cargo.toml || printf '\n[[bin]]\nname = "%s"\npath = "%s"\n' "$bin" "$file" >> Cargo.toml
+    fetch_input ;;
+  input) fetch_input ;;
+  run)   cargo run --release --quiet --bin "$bin" ;;
+  test)  cargo test --quiet --bin "$bin" ;;
+  *) usage ;;
+esac

@@ -1,0 +1,20 @@
+[package]
+name = "advent-of-code"
+version = "0.1.0"
+edition = "2024"
+autobins = false
+
+[lib]
+name = "aoc"
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+debug = true # keeps symbols so profilers/backtraces are useful
+
+# Solutions: `./aoc new` appends a [[bin]] entry below for each day.
+
+[[bin]]
+name = "2026-01"
+path = "2026/day01.rs"
