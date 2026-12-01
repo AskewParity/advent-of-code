@@ -1,0 +1,6 @@
+/target
+
+# aoc stuff that should not be shared
+/inputs/**
+!/inputs/.gitkeep
+.session
