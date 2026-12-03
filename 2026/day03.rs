@@ -1,16 +1,10 @@
 use aoc::{read_input, run};
 
 use std::cmp;
+use std::collections::HashSet;
 
 const YEAR: u16 = 2026;
 const DAY: u8 = 3;
-
-fn is_square_rotated(x: usize, y: usize, dx: usize, dy: usize, grid: &Vec<Vec<char>>) -> bool {
-    grid[y][x] == '#'
-        && grid[y + dy][x + dx] == '#'
-        && grid[y + dx + dy][x + dx - dy] == '#'
-        && grid[y + dx][x - dy] == '#'
-}
 
 fn is_square(x: usize, y: usize, size: usize, grid: &Vec<Vec<char>>) -> bool {
     grid[y][x] == '#'
@@ -20,21 +14,22 @@ fn is_square(x: usize, y: usize, size: usize, grid: &Vec<Vec<char>>) -> bool {
 }
 
 fn part1(input: &str) -> u64 {
-    let grid: Vec<Vec<char>> = input.lines()
-                            .map(|line| line.chars().collect())
-                            .collect();
+    let grid: Vec<Vec<char>> = input
+        .lines()
+        .map(|line| line.chars().collect())
+        .collect();
     let mut count: u64 = 0;
 
     let n = grid.len();
     let m = grid[0].len();
     for y in 0..n {
         for x in 0..m {
-           let max_size: usize = cmp::min(n - y, m - x);
-           for size in 1..max_size {
-                if is_square(x, y, size, &grid)  {
+            let max_size: usize = cmp::min(n - y, m - x);
+            for size in 1..max_size {
+                if is_square(x, y, size, &grid) {
                     count += 1;
                 }
-           }
+            }
         }
     }
 
@@ -42,26 +37,39 @@ fn part1(input: &str) -> u64 {
 }
 
 fn part2(input: &str) -> u64 {
-    let grid: Vec<Vec<char>> = input.lines()
-                            .map(|line| line.chars().collect())
-                            .collect();
+    let grid: Vec<Vec<char>> = input
+        .lines()
+        .map(|line| line.chars().collect())
+        .collect();
     let mut count: u64 = 0;
 
     let n = grid.len();
     let m = grid[0].len();
+
+    let mut set: HashSet<(i32, i32)> = HashSet::new();
     for y in 0..n {
         for x in 0..m {
-           for dx in 1..(m - x) {
-               for dy in 0..=x {
-                    if y + dx + dy >= n {
-                        continue;
-                    }
+            if grid[y][x] != '#' {
+                continue;
+            }
 
-                    if is_square_rotated(x, y, dx, dy, &grid) {
-                        count += 1;
-                    }
-               }
-           }
+            set.insert((x as i32, y as i32));
+        }
+    }
+
+    for &(x1, y1) in &set {
+        for &(x2, y2) in &set {
+            let (dx, dy) = (x2 - x1, y2 - y1);
+
+            if dx <= 0 || dy < 0 {
+                continue;
+            }
+
+            if set.contains(&(x2 - dy, y2 + dx))
+                && set.contains(&(x1 - dy, y1 + dx))
+            {
+                count += 1;
+            }
         }
     }
 
