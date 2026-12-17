@@ -1,5 +1,9 @@
 use aoc::{read_input, run};
 
+/*
+ * TODO: do something smarter
+ */
+
 const YEAR: u16 = 2026;
 const DAY: u8 = 4;
 
@@ -43,9 +47,9 @@ fn part1(input: &str) -> usize {
     input.lines().map(min_ops).sum()
 }
 
-fn part2(input: &str) -> u64 {
-    let _ = input;
-    0
+fn part2(input: &str) -> usize {
+    let barcode: String = input.lines().collect();
+    min_ops(&barcode)
 }
 
 fn main() {
