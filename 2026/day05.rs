@@ -89,8 +89,30 @@ fn part1(input: &str) -> u64 {
 }
 
 fn part2(input: &str) -> u64 {
-    let _ = input;
-    0
+    let mut reachable = HashSet::new();
+    let mut queue = vec![0];
+    let buttons: Vec<Button> = input
+        .split_whitespace()
+        .map(parse_button)
+        .collect();
+
+    while let Some(cur) = queue.pop() {
+        if reachable.contains(&cur) {
+            continue;
+        }
+
+        reachable.insert(cur);
+
+        for btn in &buttons {
+            let out = operate(btn, cur);
+
+            if out < 10000 {
+                queue.push(out);
+            }
+        }
+    }
+
+    reachable.iter().sum()
 }
 
 fn main() {
@@ -104,7 +126,7 @@ mod tests {
     use super::*;
 
     const ONE1: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
-    const TWO1: &str = "";
+    const TWO1: &str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
 
     #[test]
     fn part1_example() {
@@ -113,6 +135,6 @@ mod tests {
 
     #[test]
     fn part2_example() {
-        assert_eq!(part2(TWO1), 0);
+        assert_eq!(part2(TWO1), 35332647);
     }
 }
