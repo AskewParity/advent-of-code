@@ -22,20 +22,10 @@ fn parse_button(token: &str) -> Button {
         Button::Oct
     } else if slice == "bksp" {
         Button::Bksp
-    } else if slice.strip_prefix('*').is_some() {
-        let btn: u64 = slice
-            .strip_prefix('*')
-            .unwrap()
-            .parse()
-            .unwrap();
-        Button::Mul(btn)
-    } else if slice.strip_prefix('/').is_some() {
-        let btn: u64 = slice
-            .strip_prefix('/')
-            .unwrap()
-            .parse()
-            .unwrap();
-        Button::Div(btn)
+    } else if let Some(n) = slice.strip_prefix('*') {
+        Button::Mul(n.parse().unwrap())
+    } else if let Some(n) = slice.strip_prefix('/') {
+        Button::Div(n.parse().unwrap())
     } else if slice.contains("->") {
         let (from, to) = slice.split_once("->").unwrap();
         Button::Replace(from.to_string(), to.to_string())
@@ -55,21 +45,13 @@ fn operate(btn: &Button, out: u64) -> u64 {
             .parse()
             .unwrap(),
         Button::Oct => format!("{out:o}").parse().unwrap(),
-        Button::Bksp => out / 10, // same effect
+        Button::Bksp => out / 10, // dropping last digit <==> int div by 10
         Button::Nop => out,
     }
 }
 
-fn calc(first: &Button, second: &Button, third: &Button) -> u64 {
-    let mut out: u64 = 0;
-    out = operate(first, out);
-    out = operate(second, out);
-    out = operate(third, out);
-    out
-}
-
 fn part1(input: &str) -> u64 {
-    let mut reachable: HashSet<u64> = HashSet::new();
+    let mut reachable = HashSet::from([0]);
     let mut buttons: Vec<Button> = input
         .split_whitespace()
         .map(parse_button)
@@ -77,12 +59,15 @@ fn part1(input: &str) -> u64 {
 
     buttons.push(Button::Nop);
 
-    for first in &buttons {
-        for second in &buttons {
-            for third in &buttons {
-                reachable.insert(calc(first, second, third));
-            }
-        }
+    for _ in 0..3 {
+        reachable = reachable
+            .iter()
+            .flat_map(|&v| {
+                buttons
+                    .iter()
+                    .map(move |btn| operate(btn, v))
+            })
+            .collect()
     }
 
     reachable.iter().sum()
@@ -97,19 +82,16 @@ fn part2(input: &str) -> u64 {
         .collect();
 
     while let Some(cur) = queue.pop() {
-        if reachable.contains(&cur) {
+        if !reachable.insert(cur) {
             continue;
         }
 
-        reachable.insert(cur);
-
-        for btn in &buttons {
-            let out = operate(btn, cur);
-
-            if out < 10000 {
-                queue.push(out);
-            }
-        }
+        queue.extend(
+            buttons
+                .iter()
+                .map(|btn| operate(btn, cur))
+                .filter(|&out| out < 10000),
+        );
     }
 
     reachable.iter().sum()
